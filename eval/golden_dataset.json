@@ -1,0 +1,14 @@
+[
+  {
+    "id": "task-001",
+    "query": "Summarize the main risk factors in the uploaded report",
+    "expected_tools": ["search_docs"],
+    "keywords": ["risk", "summary"]
+  },
+  {
+    "id": "task-002",
+    "query": "Compare Q3 and Q4 revenue trends between two reports",
+    "expected_tools": ["search_docs", "compare_documents"],
+    "keywords": ["compare", "revenue", "q3", "q4"]
+  }
+]

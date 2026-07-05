@@ -1,0 +1,33 @@
+name: Eval
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Start API
+        run: |
+          uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 &
+          sleep 5
+      - name: Run eval
+        run: python eval/run_eval.py
+      - name: Enforce threshold
+        run: |
+          python - <<'PY'
+          import json
+          data=json.load(open('eval/scorecard.json','r',encoding='utf-8'))
+          assert data['overall_score'] >= 70, f"Score below threshold: {data['overall_score']}"
+          print('Eval threshold met')
+          PY

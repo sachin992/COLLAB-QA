@@ -1,0 +1,91 @@
+services:
+  document-mcp:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: collabqa-document-mcp
+    command: ["python", "-m", "mcp_servers.document_server.server"]
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+    volumes:
+      - ./data:/app/data
+    expose:
+      - "9001"
+    restart: unless-stopped
+
+  analysis-mcp:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: collabqa-analysis-mcp
+    command: ["python", "-m", "mcp_servers.analysis_server.server"]
+    expose:
+      - "9002"
+    restart: unless-stopped
+
+  enrichment-mcp:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: collabqa-enrichment-mcp
+    command: ["python", "-m", "mcp_servers.enrichment_server.server"]
+    expose:
+      - "9003"
+    restart: unless-stopped
+
+  github-mcp:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: collabqa-github-mcp
+    command: ["python", "-m", "mcp_servers.github_server.server"]
+    environment:
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+    ports:
+      - "${GITHUB_MCP_HOST_PORT:-3333}:9004"
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: collabqa-backend
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-text-embedding-3-small}
+      JWT_SECRET: ${JWT_SECRET:-change-me}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      DOCUMENT_MCP_URL: ${DOCUMENT_MCP_URL:-http://document-mcp:9001/mcp}
+      ANALYSIS_MCP_URL: ${ANALYSIS_MCP_URL:-http://analysis-mcp:9002/mcp}
+      ENRICHMENT_MCP_URL: ${ENRICHMENT_MCP_URL:-http://enrichment-mcp:9003/mcp}
+      GITHUB_MCP_URL: ${GITHUB_MCP_URL:-http://github-mcp:9004/mcp}
+    ports:
+      - "${BACKEND_HOST_PORT:-8102}:8000"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - document-mcp
+      - analysis-mcp
+      - enrichment-mcp
+      - github-mcp
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8102}
+        VITE_GITHUB_MCP_URL: ${VITE_GITHUB_MCP_URL:-http://localhost:3333/mcp}
+    container_name: collabqa-frontend
+    environment:
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8102}
+      VITE_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8102}
+      VITE_GITHUB_MCP_URL: ${VITE_GITHUB_MCP_URL:-http://localhost:3333/mcp}
+    ports:
+      - "${FRONTEND_HOST_PORT:-3102}:3000"
+    depends_on:
+      - backend
+    restart: unless-stopped
