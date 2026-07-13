@@ -63,7 +63,6 @@ export default function ChatPage() {
   const [userSearch, setUserSearch] = useState("");
 
   const [sessionId, setSessionId] = useState(() => crypto.randomUUID());
-  const myFiles = documents.filter((doc) => doc.visibility_scope !== "kb_global");
   const filteredKbDocuments = kbDocuments.filter((doc) => {
     const q = kbSearch.trim().toLowerCase();
     if (!q) {
@@ -146,23 +145,6 @@ export default function ChatPage() {
     return <Navigate to="/" replace />;
   }
 
-  async function onUpload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    setChatError("");
-    setUploadStatus(`Processing ${file.name}...`);
-    try {
-      const doc = await uploadDocument(auth.userId, file, "private");
-      setDocuments((prev) => [doc, ...prev.filter((item) => item.doc_id !== doc.doc_id)]);
-      setUploadStatus(`Indexed successfully: ${doc.filename}`);
-    } catch (err) {
-      setUploadStatus("");
-      setChatError(err instanceof Error ? err.message : "Upload failed");
-    }
-  }
-
   async function onDeleteDocument(docId: string) {
     setChatError("");
     try {
@@ -177,41 +159,6 @@ export default function ChatPage() {
 
   function toggleKbDocSelection(docId: string) {
     setSelectedKbDocIds((prev) => (prev.includes(docId) ? prev.filter((id) => id !== docId) : [...prev, docId]));
-  }
-
-  async function onAdminSingleKbUpload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    setChatError("");
-    try {
-      await uploadDocument(auth.userId, file, "kb_global");
-      await Promise.all([loadDocuments(), loadAdminPanels()]);
-    } catch (err) {
-      setChatError(err instanceof Error ? err.message : "KB upload failed");
-    }
-  }
-
-  async function onAdminBulkKbUpload(event: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files || []);
-    if (files.length === 0) {
-      return;
-    }
-
-    const names = files.map((f) => f.name.trim().toLowerCase());
-    if (new Set(names).size !== names.length) {
-      setChatError("Bulk upload contains duplicate file names. Please rename files and retry.");
-      return;
-    }
-
-    setChatError("");
-    try {
-      await uploadDocumentsBulk(auth.userId, files, "kb_global");
-      await Promise.all([loadDocuments(), loadAdminPanels()]);
-    } catch (err) {
-      setChatError(err instanceof Error ? err.message : "Bulk KB upload failed");
-    }
   }
 
   async function onBulkDeleteKb() {
@@ -229,6 +176,49 @@ export default function ChatPage() {
       setSelectedKbDocIds([]);
     } catch (err) {
       setChatError(err instanceof Error ? err.message : "Bulk delete failed");
+    }
+  }
+
+  async function onAdminSingleKbUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    if (!isAdmin) {
+      setChatError("Only admin can upload KB files");
+      return;
+    }
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+    setChatError("");
+    try {
+      await uploadDocument(auth.userId, file, "kb_global");
+      await Promise.all([loadDocuments(), loadAdminPanels()]);
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : "KB upload failed");
+    }
+  }
+
+  async function onAdminBulkKbUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    if (!isAdmin) {
+      setChatError("Only admin can upload KB files");
+      return;
+    }
+    const files = Array.from(event.target.files || []);
+    if (files.length === 0) {
+      return;
+    }
+
+    const names = files.map((f) => f.name.trim().toLowerCase());
+    if (new Set(names).size !== names.length) {
+      setChatError("Bulk upload contains duplicate file names. Please rename files and retry.");
+      return;
+    }
+
+    setChatError("");
+    try {
+      await uploadDocumentsBulk(auth.userId, files, "kb_global");
+      await Promise.all([loadDocuments(), loadAdminPanels()]);
+    } catch (err) {
+      setChatError(err instanceof Error ? err.message : "Bulk KB upload failed");
     }
   }
 
@@ -337,22 +327,9 @@ export default function ChatPage() {
         </div>
         <nav className="sidebar-nav">
           <div className="sidebar-files">
-            <p className="sidebar-files-title">My Files</p>
-            <label className="upload-btn sidebar-upload-btn">
-              <input type="file" onChange={onUpload} />
-              Upload Personal File
-            </label>
+            <p className="sidebar-files-title">Knowledge Base Access</p>
+            <p className="muted-inline">Query responses are grounded only on admin-curated global KB documents.</p>
             {uploadStatus && <p className="upload-status-text">{uploadStatus}</p>}
-            <ul>
-              {myFiles.map((doc) => (
-                <li key={doc.doc_id}>
-                  <span className="sidebar-file-name">{doc.filename}</span>
-                  <button className="danger-btn" onClick={() => onDeleteDocument(doc.doc_id)} type="button">
-                    Delete
-                  </button>
-                </li>
-              ))}
-            </ul>
           </div>
 
           <button

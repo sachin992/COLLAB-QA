@@ -26,6 +26,12 @@ export type AuthResponse = {
   role: "user" | "admin";
 };
 
+export type SignupResponse = {
+  message: string;
+  user_id: string;
+  role: "user" | "admin";
+};
+
 export type UserProfile = {
   user_id: string;
   role: "user" | "admin";
@@ -81,7 +87,7 @@ export async function deleteDocument(userId: string, docId: string): Promise<{ d
   );
 }
 
-export async function uploadDocument(userId: string, file: File, targetScope: "private" | "kb_global" = "private") {
+export async function uploadDocument(userId: string, file: File, targetScope: "kb_global" = "kb_global") {
   const form = new FormData();
   form.append("file", file);
   const response = await fetch(
@@ -101,7 +107,7 @@ export async function uploadDocument(userId: string, file: File, targetScope: "p
 export async function uploadDocumentsBulk(
   userId: string,
   files: File[],
-  targetScope: "private" | "kb_global" = "kb_global",
+  targetScope: "kb_global" = "kb_global",
 ): Promise<{ count: number; documents: ApiDocument[] }> {
   const form = new FormData();
   for (const file of files) {
@@ -133,16 +139,16 @@ export async function fetchUserProfile(userId: string): Promise<UserProfile> {
 }
 
 export async function fetchAdminKbDocuments(actingUserId: string): Promise<ApiDocument[]> {
-  return apiFetch<ApiDocument[]>(`/admin/documents/kb?acting_user_id=${encodeURIComponent(actingUserId)}`);
+  return apiFetch<ApiDocument[]>(`/documents/kb?user_id=${encodeURIComponent(actingUserId)}`);
 }
 
 export async function fetchAdminUsers(actingUserId: string): Promise<AdminUser[]> {
-  return apiFetch<AdminUser[]>(`/admin/users?acting_user_id=${encodeURIComponent(actingUserId)}`);
+  return apiFetch<AdminUser[]>(`/documents/users?acting_user_id=${encodeURIComponent(actingUserId)}`);
 }
 
 export async function offboardUser(actingUserId: string, userId: string): Promise<{ offboarded: boolean }> {
   return apiFetch<{ offboarded: boolean }>(
-    `/admin/users/${encodeURIComponent(userId)}?acting_user_id=${encodeURIComponent(actingUserId)}`,
+    `/documents/users/${encodeURIComponent(userId)}?acting_user_id=${encodeURIComponent(actingUserId)}`,
     { method: "DELETE" },
   );
 }

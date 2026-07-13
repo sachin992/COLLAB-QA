@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
-import { apiFetch, type AuthResponse } from "../lib/api";
+import { apiFetch, type SignupResponse } from "../lib/api";
 
 export default function SignupPage() {
   const navigate = useNavigate();
@@ -16,7 +16,7 @@ export default function SignupPage() {
     setLoading(true);
     setError("");
     try {
-      await apiFetch<AuthResponse>("/auth/signup", {
+      await apiFetch<SignupResponse>("/auth/signup", {
         method: "POST",
         body: JSON.stringify({ email, password, role }),
       });

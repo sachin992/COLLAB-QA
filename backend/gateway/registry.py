@@ -15,17 +15,9 @@ DEFAULT_SERVERS = [
     ServerConfig(
         name="document",
         url=settings.document_mcp_url,
-        tools=["search_docs", "get_chunk", "add_document"],
-    ),
-    ServerConfig(
-        name="analysis",
-        url=settings.analysis_mcp_url,
-        tools=["extract_financials", "summarize_section", "compare_documents"],
-    ),
-    ServerConfig(
-        name="enrichment",
-        url=settings.enrichment_mcp_url,
-        tools=["fetch_external_context", "resolve_entity"],
+        tools=[
+            "search_docs",
+        ],
     ),
     ServerConfig(
         name="github",

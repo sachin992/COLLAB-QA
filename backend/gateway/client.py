@@ -5,7 +5,7 @@ from typing import Any
 
 import httpx
 
-from ..app.activity import activity_hub
+from ..app.api.activity import activity_hub
 from ..app.config import settings
 from .circuit_breaker import CircuitBreaker
 from .dlq import DeadLetterQueue

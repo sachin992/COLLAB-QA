@@ -1,13 +1,12 @@
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
-from .activity import activity_hub
-from .auth import router as auth_router
-from .db import init_db
-from .documents import router as doc_router
-from .chat import router as chat_router
-from .mcp import router as mcp_router
-from .admin import router as admin_router
+from .api.activity import activity_hub
+from .api.auth import router as auth_router
+from .db.session import init_db
+from .api.documents import router as doc_router
+from .api.chat import router as chat_router
+from .api.mcp import router as mcp_router
 
 
 def create_app() -> FastAPI:
@@ -25,7 +24,6 @@ def create_app() -> FastAPI:
     app.include_router(doc_router)
     app.include_router(chat_router)
     app.include_router(mcp_router)
-    app.include_router(admin_router)
 
     @app.on_event("startup")
     def _startup() -> None:
