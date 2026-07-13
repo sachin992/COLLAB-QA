@@ -1,34 +1,37 @@
-# Collab-QA
+# COLLAB-QA
 
-Collab-QA is a production-style GenAI platform that I built as a GenAI Engineer to demonstrate multi-agent orchestration, MCP tool integration, document intelligence, and GitHub-aware chat workflows.
+> An AI-powered  platform that leverages MCP servers to give the response to the users. 
 
-The platform combines local MCP specialist servers, a LangGraph supervisor, a FastAPI backend, and a React frontend to provide role-aware document chat and MCP-powered knowledge workflows.
+![Project Status](https://img.shields.io/badge/status-active-green)
+
+![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.109-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
 ## What I Built
+
 
 ### 1) Multi-Agent GenAI Backend
 
 - Built a LangGraph supervisor pipeline for:
-	- query deconstruction
-	- tool dispatch
-	- validation/retry
+	- intent classification
+	- MCP tool dispatch through gateway
+	- validation/retry/circuit-breaker handling
 	- final answer synthesis
-- Added activity streaming via WebSocket for live agent stage visibility in UI.
-- Implemented role-aware retrieval logic for:
-	- personal files
-	- admin global knowledge base
+- Added activity streaming via WebSocket for live stage visibility in UI.
+- Implemented deterministic routing logic:
+	- GitHub-specific queries route to GitHub MCP tools
+	- non-GitHub queries default to document `search_docs`
+- Implemented role-aware document retrieval focused on admin global knowledge base visibility.
 
 ### 2) Local MCP Server Ecosystem
 
 I implemented and integrated local MCP JSON-RPC servers:
 
 - Document MCP server
-	- semantic + keyword + reranked hybrid search
-	- chunk retrieval and document add capabilities
-- Analysis MCP server
-	- comparative and section-level analysis tools
-- Enrichment MCP server
-	- entity/context enrichment tools
+	- exposes only `search_docs`
+	- semantic + keyword + reranked hybrid retrieval
 - GitHub MCP server
 	- profile + repository intelligence from GitHub API
 	- generic structured payloads for open-ended chat questions
@@ -43,8 +46,9 @@ I implemented and integrated local MCP JSON-RPC servers:
 
 ### 4) Document Intelligence Pipeline
 
-- Upload and indexing pipeline with metadata capture and dedup checks
-- Versioned file storage layout for admin and user scopes
+- Admin upload pipeline (single + bulk) with metadata capture
+- Local backend ingestion/indexing flow (no MCP call for upload/delete/update)
+- Versioned file tracking in registry with incremental reindex support
 - Multi-format text extraction support:
 	- pdf, docx, doc
 	- txt/md/log/code files
@@ -53,7 +57,7 @@ I implemented and integrated local MCP JSON-RPC servers:
 	- xml
 	- html
 	- xlsx/xlsm
-- Vector persistence via Chroma
+- Vector persistence via FAISS + manifest metadata
 
 ### 5) Frontend Product Experience
 
@@ -78,10 +82,11 @@ I implemented and integrated local MCP JSON-RPC servers:
 - Backend
 	- FastAPI
 	- Pydantic
-	- SQLite
+	- PostgreSQL + SQLAlchemy
 	- HTTPX / Requests
 - Retrieval / Data
-	- ChromaDB
+	- FAISS
+	- BM25 hybrid retrieval
 	- Recursive text chunking
 	- Metadata-based filtering + reranking
 - MCP
@@ -112,9 +117,10 @@ I implemented and integrated local MCP JSON-RPC servers:
 
 1. User sends a query from frontend.
 2. Backend supervisor plans tasks and calls tools through MCP gateway.
-3. Gateway routes to local MCP servers (document/analysis/enrichment/github).
-4. Results are validated/retried and synthesized into final answer.
-5. Activity events stream back to frontend in real time.
+3. Gateway routes to local MCP servers (document/github only).
+4. Non-GitHub queries default to document `search_docs`; GitHub-specific queries route to GitHub tools.
+5. Results are validated/retried and synthesized into final answer.
+6. Activity events stream back to frontend in real time.
 
 ## Project Structure
 
@@ -154,6 +160,7 @@ Services:
 
 - Frontend: http://localhost:3102
 - Backend API: http://localhost:8102
+- Document MCP endpoint (internal): http://document-mcp:9001/mcp
 - GitHub MCP endpoint: http://localhost:3333/mcp
 
 ## Key APIs
@@ -162,8 +169,13 @@ Services:
 - POST /auth/token
 - GET /auth/me
 - POST /documents/upload
+- POST /documents/upload-bulk
 - GET /documents
+- GET /documents/kb
+- GET /documents/users
+- DELETE /documents/users/{user_id}
 - DELETE /documents/{doc_id}
+- POST /documents/bulk-delete
 - POST /chat/query
 - WS /chat/activity_ws
 - GET /mcp/tools
